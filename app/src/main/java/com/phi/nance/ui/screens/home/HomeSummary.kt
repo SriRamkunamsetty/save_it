@@ -3,7 +3,9 @@ package com.phi.nance.ui.screens.home
 import com.phi.nance.domain.model.Account
 import com.phi.nance.domain.model.Transaction
 import com.phi.nance.domain.model.TransactionType
-import java.text.NumberFormat
+import com.phi.nance.domain.model.sumOfAmounts
+import com.phi.nance.domain.model.totalAmount
+import com.phi.nance.ui.util.formatAmount
 import java.util.Calendar
 import java.util.Currency
 import java.util.Locale
@@ -18,7 +20,7 @@ enum class SpendingPeriod(val label: String, val phrase: String) {
 }
 
 data class PeriodTotals(val spent: Double, val income: Double) {
-    val net: Double get() = income - spent
+    val net: Double get() = listOf(income, -spent).sumOfAmounts { it }
 }
 
 enum class BudgetLevel { ON_TRACK, CLOSE, OVER }
@@ -26,7 +28,7 @@ enum class BudgetLevel { ON_TRACK, CLOSE, OVER }
 /** Progress against the spending limit of one period. Limits cover all accounts together. */
 data class BudgetProgress(val spent: Double, val limit: Double) {
     val fraction: Double get() = spent / limit
-    val remaining: Double get() = limit - spent
+    val remaining: Double get() = listOf(limit, -spent).sumOfAmounts { it }
     val level: BudgetLevel
         get() = when {
             spent > limit               -> BudgetLevel.OVER
@@ -68,8 +70,8 @@ fun balanceOf(
 ): Double {
     val opening = accounts
         .filter { selectedAccountId == 0L || it.id == selectedAccountId }
-        .sumOf { it.initialBalance }
-    return opening + transactions.sumOf { it.signedAmount }
+        .map { it.initialBalance }
+    return (opening + transactions.map { it.signedAmount }).sumOfAmounts { it }
 }
 
 val Transaction.signedAmount: Double
@@ -80,7 +82,7 @@ fun lastSevenDays(transactions: List<Transaction>, now: Long): List<DaySpending>
     val perDay = transactions
         .filter { it.type == TransactionType.EXPENSE }
         .groupBy { startOfDay(it.timestamp) }
-        .mapValues { (_, list) -> list.sumOf { it.amount } }
+        .mapValues { (_, list) -> list.totalAmount() }
 
     return (6 downTo 0).map { daysAgo ->
         val day = Calendar.getInstance().apply {
@@ -105,21 +107,16 @@ private fun startOfDay(timestamp: Long): Long = Calendar.getInstance().apply {
     set(Calendar.MILLISECOND, 0)
 }.timeInMillis
 
-/** "₹1,250", "−₹99.50". Falls back to the currency code when there is no symbol. */
-fun formatMoney(amount: Double, currencyCode: String, locale: Locale = Locale.getDefault()): String {
-    val number = NumberFormat.getNumberInstance(locale).apply {
-        val whole = amount % 1.0 == 0.0
-        minimumFractionDigits = if (whole) 0 else 2
-        maximumFractionDigits = if (whole) 0 else 2
-    }.format(abs(amount))
+/** "₹1,250", "−₹99.50": [formatAmount] with the currency symbol, or the code when there is none. */
+fun formatCurrency(amount: Double, currencyCode: String, locale: Locale = Locale.getDefault()): String {
     val symbol = runCatching { Currency.getInstance(currencyCode).getSymbol(locale) }
         .getOrDefault(currencyCode)
     val gap  = if (symbol.length > 2) " " else ""
     val sign = if (amount < 0) "−" else ""
-    return "$sign$symbol$gap$number"
+    return sign + symbol + gap + formatAmount(abs(amount), locale)
 }
 
 /** Always shows the direction, so income and expense differ by more than colour. */
 fun formatSignedMoney(amount: Double, currencyCode: String, locale: Locale = Locale.getDefault()): String =
-    if (amount > 0) "+" + formatMoney(amount, currencyCode, locale)
-    else formatMoney(amount, currencyCode, locale)
+    if (amount > 0) "+" + formatCurrency(amount, currencyCode, locale)
+    else formatCurrency(amount, currencyCode, locale)

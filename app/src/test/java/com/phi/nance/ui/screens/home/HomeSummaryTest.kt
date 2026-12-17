@@ -82,10 +82,17 @@ class HomeSummaryTest {
 
     @Test
     fun `money is grouped and signed`() {
-        assertEquals("$1,250", formatMoney(1250.0, "USD", Locale.US))
-        assertEquals("−$99.50", formatMoney(-99.5, "USD", Locale.US))
+        assertEquals("$1,250", formatCurrency(1250.0, "USD", Locale.US))
+        assertEquals("−$99.50", formatCurrency(-99.5, "USD", Locale.US))
         assertEquals("+$5", formatSignedMoney(5.0, "USD", Locale.US))
         assertEquals("$0", formatSignedMoney(0.0, "USD", Locale.US))
+    }
+
+    @Test
+    fun `totals stay exact to the paisa`() {
+        assertEquals(0.3, balanceOf(emptyList(), 0L, List(3) { tx(0.1, TransactionType.INCOME) }), 0.0)
+        assertEquals(-0.2, PeriodTotals(spent = 0.3, income = 0.1).net, 0.0)
+        assertEquals(0.2, BudgetProgress(spent = 0.1, limit = 0.3).remaining, 0.0)
     }
 
     @Test

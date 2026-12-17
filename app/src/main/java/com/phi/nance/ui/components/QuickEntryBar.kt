@@ -78,6 +78,7 @@ fun QuickEntryBar(
     modifier: Modifier = Modifier,
     preview: Transaction? = null,
     error: String? = null,
+    isSaving: Boolean = false,
     accounts: List<Account> = emptyList(),
     selectedAccountId: Long = 0L,
     onAccountSelected: (Long) -> Unit = {}
@@ -123,7 +124,7 @@ fun QuickEntryBar(
             )
             // One button: send what is typed, or open the full form when nothing is
             if (hasText) {
-                SquareButton(Icons.AutoMirrored.Filled.ArrowForward, "Save entry", onSubmit)
+                SquareButton(Icons.AutoMirrored.Filled.ArrowForward, "Save entry", onSubmit, enabled = !isSaving)
             } else {
                 SquareButton(Icons.Default.Add, "Add transaction with details", onAddTransaction)
             }
@@ -142,13 +143,20 @@ private fun EntryField(
     val colors = Ledger.colors
     val style  = MaterialTheme.typography.bodyLarge
 
-    // Keeps the cursor at the end when a tag is added from outside the field
+    // [value] comes back a moment after it is typed. Until then the field keeps its own text, or
+    // fast typing would lose letters. Other changes (a tag, clearing) move the cursor to the end.
     var field by remember { mutableStateOf(TextFieldValue(value)) }
-    if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+    var awaiting by remember { mutableStateOf<String?>(null) }
+    if (value == awaiting) awaiting = null
+    if (awaiting == null && field.text != value) field = TextFieldValue(value, TextRange(value.length))
 
     BasicTextField(
         value           = field,
-        onValueChange   = { field = it; onValueChange(it.text) },
+        onValueChange   = {
+            if (it.text != field.text) awaiting = it.text
+            field = it
+            onValueChange(it.text)
+        },
         singleLine      = true,
         textStyle       = style.copy(color = colors.ink),
         cursorBrush     = SolidColor(colors.accent),
@@ -182,14 +190,14 @@ private fun EntryField(
 }
 
 @Composable
-private fun SquareButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun SquareButton(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
     val colors = Ledger.colors
     Box(
         modifier = Modifier
             .size(56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(colors.accent)
-            .clickable(role = Role.Button, onClick = onClick),
+            .background(if (enabled) colors.accent else colors.inkMuted)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = label, tint = colors.onAccent)

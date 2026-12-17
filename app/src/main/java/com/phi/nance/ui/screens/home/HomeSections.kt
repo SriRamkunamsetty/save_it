@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.phi.nance.R
 import com.phi.nance.domain.model.Account
+import com.phi.nance.domain.model.sumOfAmounts
 import com.phi.nance.ui.components.ledger.drawHatchedBar
 import com.phi.nance.ui.components.ledger.penCircle
 import com.phi.nance.ui.components.ledger.penUnderline
@@ -70,6 +72,8 @@ import com.phi.nance.ui.components.ledger.sketchCard
 import com.phi.nance.ui.components.ledger.sketchRoundRect
 import com.phi.nance.ui.theme.HandwrittenFont
 import com.phi.nance.ui.theme.Ledger
+import com.phi.nance.ui.util.DatePattern
+import com.phi.nance.ui.util.formatDate
 import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.abs
@@ -83,10 +87,10 @@ internal val HandBody  = TextStyle(fontFamily = HandwrittenFont, fontSize = 19.s
 // ── Header ────────────────────────────────────────────────────────────────────
 
 @Composable
-internal fun HomeHeader(onSettings: () -> Unit) {
+internal fun HomeHeader(onSearch: () -> Unit, onSettings: () -> Unit) {
     val colors = Ledger.colors
     val locale = LocalLocale.current.platformLocale
-    val date   = remember(locale) { SimpleDateFormat("EEEE, d MMMM", locale).format(Date()) }
+    val date   = remember(locale) { formatDate(System.currentTimeMillis(), DatePattern.FULL_WEEKDAY_DAY_MONTH, locale) }
 
     Row(
         modifier          = Modifier.fillMaxWidth().padding(start = ScreenPadding, end = 8.dp),
@@ -104,6 +108,13 @@ internal fun HomeHeader(onSettings: () -> Unit) {
                 style    = MaterialTheme.typography.bodyMedium,
                 color    = colors.inkMuted,
                 modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        IconButton(onClick = onSearch) {
+            Icon(
+                imageVector        = Icons.Outlined.Search,
+                contentDescription = "Search transactions",
+                tint               = colors.ink
             )
         }
         IconButton(onClick = onSettings) {
@@ -213,9 +224,9 @@ internal fun SpendingCard(
             modifier              = Modifier.fillMaxWidth().padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Figure("Income", formatMoney(totals.income, currency), colors.income, Modifier.weight(1f))
+            Figure("Income", formatCurrency(totals.income, currency), colors.income, Modifier.weight(1f))
             Figure("Net", formatSignedMoney(totals.net, currency), colors.ink, Modifier.weight(1f))
-            Figure("Balance", formatMoney(uiState.balance, currency), colors.ink, Modifier.weight(1f))
+            Figure("Balance", formatCurrency(uiState.balance, currency), colors.ink, Modifier.weight(1f))
         }
 
         Spacer(Modifier.height(12.dp))
@@ -263,13 +274,14 @@ private fun PeriodPicker(selected: SpendingPeriod, onSelect: (SpendingPeriod) ->
 /** Counts up to [amount] in whole units, then settles on the exact value. */
 @Composable
 private fun CountingAmount(amount: Double, currency: String) {
-    val target = amount.toFloat()
+    // Amounts saved before the input limits existed may not be finite, and those can't be animated
+    val target = if (amount.isFinite()) amount.toFloat() else 0f
     val animated by animateFloatAsState(target, tween(600, easing = FastOutSlowInEasing), label = "spent")
     val shown  = if (animated == target) amount else animated.roundToLong().toDouble()
-    val spoken = formatMoney(amount, currency)
+    val spoken = formatCurrency(amount, currency)
 
     Text(
-        text     = formatMoney(shown, currency),
+        text     = formatCurrency(shown, currency),
         style    = TextStyle(fontFamily = HandwrittenFont),
         color    = Ledger.colors.ink,
         maxLines = 1,
@@ -347,7 +359,7 @@ private fun BudgetSection(
         )
         Text(
             text  = "${(budget.fraction * 100).roundToLong()}% of the " +
-                "${formatMoney(budget.limit, currency)} limit for all accounts",
+                "${formatCurrency(budget.limit, currency)} limit for all accounts",
             style = MaterialTheme.typography.bodySmall,
             color = colors.inkMuted
         )
@@ -355,12 +367,12 @@ private fun BudgetSection(
 }
 
 private fun budgetMessage(budget: BudgetProgress, period: SpendingPeriod, currency: String): String {
-    val left = formatMoney(abs(budget.remaining), currency)
+    val left = formatCurrency(abs(budget.remaining), currency)
     if (budget.level == BudgetLevel.OVER) return "$left over the limit"
     if (period != SpendingPeriod.MONTH) return "$left left ${period.phrase}"
 
     val perDay = (budget.remaining / daysLeftInMonth(System.currentTimeMillis())).toLong().toDouble()
-    return "$left left, about ${formatMoney(perDay, currency)} a day"
+    return "$left left, about ${formatCurrency(perDay, currency)} a day"
 }
 
 /** Swiping the card moves through the accounts in the same order as the tabs. */
@@ -403,8 +415,8 @@ internal fun ShortcutRow(
     onFriends: () -> Unit
 ) {
     val friendsNote = when {
-        owedToMe > iOwe -> "Owed ${formatMoney(owedToMe - iOwe, currency)}"
-        iOwe > owedToMe -> "Owe ${formatMoney(iOwe - owedToMe, currency)}"
+        owedToMe > iOwe -> "Owed ${formatCurrency(owedToMe - iOwe, currency)}"
+        iOwe > owedToMe -> "Owe ${formatCurrency(iOwe - owedToMe, currency)}"
         else            -> null
     }
     Row(
@@ -465,7 +477,7 @@ internal fun WeekCard(days: List<DaySpending>, currency: String, onClick: () -> 
     val dayName = remember(locale) { SimpleDateFormat("EEE", locale) }
     val highest = days.maxOf { it.amount }
     val spoken  = days.joinToString(prefix = "Spent in the last 7 days. ") {
-        "${dayName.format(Date(it.dayStart))} ${formatMoney(it.amount, currency)}"
+        "${dayName.format(Date(it.dayStart))} ${formatCurrency(it.amount, currency)}"
     }
     val grown by animateFloatAsState(
         targetValue   = if (highest > 0.0) 1f else 0f,
@@ -485,7 +497,7 @@ internal fun WeekCard(days: List<DaySpending>, currency: String, onClick: () -> 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Last 7 days", style = HandTitle, color = colors.ink, modifier = Modifier.weight(1f))
-            Text(formatMoney(days.sumOf { it.amount }, currency), style = HandTitle, color = colors.ink)
+            Text(formatCurrency(days.sumOfAmounts { it.amount }, currency), style = HandTitle, color = colors.ink)
         }
         Row(
             modifier              = Modifier.fillMaxWidth().padding(top = 8.dp),

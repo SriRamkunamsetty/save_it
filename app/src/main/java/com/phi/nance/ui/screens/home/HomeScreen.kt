@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.phi.nance.domain.model.Transaction
+import com.phi.nance.domain.model.sumOfAmounts
 import com.phi.nance.ui.components.EmptyTransactionsState
 import com.phi.nance.ui.components.QuickEntryBar
 import com.phi.nance.ui.theme.Ledger
@@ -67,7 +68,7 @@ fun HomeScreen(
 
     // Shared by the one-column and two-column layouts
     val summary: LazyListScope.() -> Unit = {
-        item(key = "header") { HomeHeader(onNavigateToSettings) }
+        item(key = "header") { HomeHeader(onSearch = onNavigateToTransactions, onSettings = onNavigateToSettings) }
         item(key = "accounts") {
             AccountTabs(
                 accounts          = uiState.accounts,
@@ -149,6 +150,7 @@ fun HomeScreen(
                 currency          = uiState.preferences.currency,
                 preview           = uiState.quickEntryPreview,
                 error             = uiState.quickEntryError,
+                isSaving          = uiState.isSavingQuickEntry,
                 accounts          = uiState.accounts,
                 selectedAccountId = uiState.quickEntryAccountId,
                 onAccountSelected = viewModel::setQuickEntryAccount,
@@ -232,7 +234,7 @@ private fun LazyListScope.transactionLedger(
         item(key = "header_$dateLabel") {
             LedgerDayHeader(
                 label    = dateLabel,
-                dayTotal = transactions.sumOf { it.signedAmount },
+                dayTotal = transactions.sumOfAmounts { it.signedAmount },
                 currency = uiState.preferences.currency,
                 modifier = Modifier.animateItem()
             )

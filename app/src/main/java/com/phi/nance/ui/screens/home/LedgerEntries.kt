@@ -39,9 +39,9 @@ import com.phi.nance.domain.model.TransactionType
 import com.phi.nance.ui.components.iconRes
 import com.phi.nance.ui.components.ledger.ledgerLine
 import com.phi.nance.ui.theme.Ledger
+import com.phi.nance.ui.util.DatePattern
+import com.phi.nance.ui.util.formatDate
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
 
 /** Icons sit left of the margin line, text starts right of it. */
 private val MarginAt = 64.dp
@@ -130,7 +130,7 @@ private fun EntryRow(
     val category = Category.fromSlug(transaction.category)
     val isIncome = transaction.type == TransactionType.INCOME
     val time     = remember(transaction.timestamp, locale) {
-        SimpleDateFormat("h:mm a", locale).format(Date(transaction.timestamp))
+        formatDate(transaction.timestamp, DatePattern.TIME, locale)
     }
 
     Row(
