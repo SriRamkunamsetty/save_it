@@ -69,7 +69,7 @@ val appModule = module {
     factory { GetMonthlyBudgetProgressUseCase(get(), get()) }
 
     // ViewModels
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { TransactionsViewModel(get(), get(), get(), get()) }
     viewModel { AnalyticsViewModel(get(), get()) }
     viewModel { SettingsViewModel(get()) }
