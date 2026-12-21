@@ -61,3 +61,4 @@ Add your entry at the bottom of the table using the format below. Do not modify 
 | Shivansh Singh | [@0x-code-ss](https://github.com/0x-code-ss) | Add an AI which would auto fill the category such as pizza bought and price in the database just by lookin g at the UPI payment details like the name.|
 |Vishvendra singh | [@vishvendrasingh-maker](https://github.com/vishvendrasingh-maker) | Add a daily expense planning system to monitor spending habits and maximize savings. |
 | Pratibha Khatri | [@partyybhaa](https://github.com/partyybhaa) | Student travel budget planner with separate expense limits for transport, food and accommodation. |
+| Raghul Jaganathan | [@raghul-2403](https://github.com/raghul-2403) | Queue expenses offline and sync them when the device reconnects. |
