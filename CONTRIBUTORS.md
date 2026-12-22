@@ -64,3 +64,4 @@ Add your entry at the bottom of the table using the format below. Do not modify 
 | Sameer | [@s4meer-dev](https://github.com/s4meer-dev) | Transaction search and smart filters (by keyword, amount range, date, or `#tag`) with instant subtotal summaries. |
 | Raghul Jaganathan | [@raghul-2403](https://github.com/raghul-2403) | Queue expenses offline and sync them when the device reconnects. |
 | Anugrah Sharma | [@Anugrahsharma72](https://github.com/Anugrahsharma72) | One-tap quick-entry shortcuts for frequently repeated daily expenses. |
+| SriRam Kunamsetty | [@SriRamKunamsetty](https://github.com/SriRamKunamsetty) | Monthly budget progress UI with category-wise spending alerts. |
